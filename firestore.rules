@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 160 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'pradhanswastiksubas@gmail.com'
+          || request.auth.token.email == 'pradhanswastiksubaspradhan@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidProfileSection(data) {
+      return data.keys().hasAll([
+          'brandName', 'fullName', 'tagline', 'greeting', 'heroHeadline',
+          'heroIntro', 'rotatingRoles', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'fullName', 'tagline', 'greeting', 'heroHeadline',
+          'heroIntro', 'rotatingRoles', 'profileImageUrl', 'profileImageFileId',
+          'cvUrl', 'cvFileId', 'cvFileName', 'updatedAt'
+        ])
+        && isStringBounded(data.brandName, 1, 80)
+        && isStringBounded(data.fullName, 1, 100)
+        && isStringBounded(data.tagline, 1, 180)
+        && isStringBounded(data.greeting, 1, 100)
+        && isStringBounded(data.heroHeadline, 1, 220)
+        && isStringBounded(data.heroIntro, 1, 1000)
+        && data.rotatingRoles is list
+        && data.rotatingRoles.size() >= 1
+        && data.rotatingRoles.size() <= 8
+        && data.rotatingRoles[0] is string
+        && data.rotatingRoles[0].size() <= 80
+        && isOptionalString(data, 'profileImageUrl', 2000)
+        && isOptionalString(data, 'profileImageFileId', 128)
+        && isOptionalString(data, 'cvUrl', 2000)
+        && isOptionalString(data, 'cvFileId', 128)
+        && isOptionalString(data, 'cvFileName', 160)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStorySection(data) {
+      return data.keys().hasAll([
+          'whoIAm', 'educationalBackground', 'passions', 'mindset',
+          'ambitions', 'vision', 'timeline', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'whoIAm', 'educationalBackground', 'passions', 'mindset',
+          'ambitions', 'vision', 'timeline', 'updatedAt'
+        ])
+        && isStringBounded(data.whoIAm, 1, 1500)
+        && isStringBounded(data.educationalBackground, 1, 1500)
+        && isStringBounded(data.passions, 1, 1500)
+        && isStringBounded(data.mindset, 1, 1500)
+        && isStringBounded(data.ambitions, 1, 1500)
+        && isStringBounded(data.vision, 1, 1500)
+        && data.timeline is list
+        && data.timeline.size() <= 12
+        && (data.timeline.size() == 0 || data.timeline[0] is map)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidEducationSection(data) {
+      return data.keys().hasAll(['institution', 'location', 'field', 'updatedAt'])
+        && data.keys().hasOnly([
+          'institution', 'location', 'field', 'degree', 'academicYear',
+          'grades', 'coursework', 'highlights', 'updatedAt'
+        ])
+        && isStringBounded(data.institution, 1, 140)
+        && isStringBounded(data.location, 1, 140)
+        && isStringBounded(data.field, 1, 140)
+        && isOptionalString(data, 'degree', 140)
+        && isOptionalString(data, 'academicYear', 80)
+        && isOptionalString(data, 'grades', 80)
+        && isOptionalString(data, 'coursework', 800)
+        && isOptionalString(data, 'highlights', 800)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSkillsSection(data) {
+      return data.keys().hasAll(['personalStrengths', 'technicalSkills', 'professionalSkills', 'updatedAt'])
+        && data.keys().hasOnly(['personalStrengths', 'technicalSkills', 'professionalSkills', 'updatedAt'])
+        && data.personalStrengths is list && data.personalStrengths.size() <= 20
+        && (data.personalStrengths.size() == 0 || data.personalStrengths[0] is map)
+        && data.technicalSkills is list && data.technicalSkills.size() <= 20
+        && (data.technicalSkills.size() == 0 || data.technicalSkills[0] is map)
+        && data.professionalSkills is list && data.professionalSkills.size() <= 20
+        && (data.professionalSkills.size() == 0 || data.professionalSkills[0] is map)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidConnectSection(data) {
+      return data.keys().hasAll(['fullName', 'email', 'phone', 'updatedAt'])
+        && data.keys().hasOnly([
+          'fullName', 'email', 'phone', 'location', 'whatsappUrl',
+          'linkedinUrl', 'instagramUrl', 'twitterUrl', 'threadsUrl',
+          'personalProfileUrl', 'updatedAt'
+        ])
+        && isStringBounded(data.fullName, 1, 100)
+        && isValidEmail(data.email)
+        && isStringBounded(data.phone, 5, 40)
+        && isOptionalString(data, 'location', 140)
+        && isOptionalString(data, 'whatsappUrl', 300)
+        && isOptionalString(data, 'linkedinUrl', 300)
+        && isOptionalString(data, 'instagramUrl', 300)
+        && isOptionalString(data, 'twitterUrl', 300)
+        && isOptionalString(data, 'threadsUrl', 300)
+        && isOptionalString(data, 'personalProfileUrl', 300)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPortfolioSection(sectionId, data) {
+      return (sectionId == 'profile' && isValidProfileSection(data))
+        || (sectionId == 'story' && isValidStorySection(data))
+        || (sectionId == 'education' && isValidEducationSection(data))
+        || (sectionId == 'skills' && isValidSkillsSection(data))
+        || (sectionId == 'connect' && isValidConnectSection(data));
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'summary', 'isFeatured', 'isPublished',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'role', 'timeframe', 'summary', 'outcomes',
+          'imageUrl', 'imageFileId', 'externalUrl', 'isFeatured', 'isPublished',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isStringBounded(data.title, 1, 160)
+        && data.category in ['aeromodelling', 'aerospace', 'experiment', 'innovation', 'startup', 'team']
+        && isOptionalString(data, 'role', 140)
+        && isOptionalString(data, 'timeframe', 80)
+        && isStringBounded(data.summary, 1, 1200)
+        && isOptionalString(data, 'outcomes', 1000)
+        && isOptionalString(data, 'imageUrl', 2000)
+        && isOptionalString(data, 'imageFileId', 128)
+        && isOptionalString(data, 'externalUrl', 500)
+        && data.isFeatured is bool
+        && data.isPublished is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll([
+          'title', 'issuer', 'category', 'fileType', 'isPublished',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'issuer', 'category', 'dateLabel', 'description',
+          'credentialUrl', 'fileId', 'fileType', 'fileName', 'isPublished',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isStringBounded(data.title, 1, 160)
+        && isStringBounded(data.issuer, 1, 140)
+        && data.category in ['certificate', 'academic', 'competition', 'workshop', 'technical', 'leadership']
+        && isOptionalString(data, 'dateLabel', 80)
+        && isOptionalString(data, 'description', 1000)
+        && isOptionalString(data, 'credentialUrl', 500)
+        && isOptionalString(data, 'fileId', 128)
+        && data.fileType in ['none', 'image', 'pdf']
+        && isOptionalString(data, 'fileName', 160)
+        && data.isPublished is bool
+        && data.sortOrder is number
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUploadedFile(data) {
+      return data.keys().hasAll(['fileName', 'mimeType', 'purpose', 'dataUrl', 'sizeBytes', 'createdAt'])
+        && data.keys().hasOnly(['fileName', 'mimeType', 'purpose', 'dataUrl', 'sizeBytes', 'createdAt'])
+        && isStringBounded(data.fileName, 1, 160)
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && data.purpose in ['profile', 'project', 'certificate', 'cv']
+        && isStringBounded(data.dataUrl, 10, 900000)
+        && data.sizeBytes is number
+        && data.sizeBytes > 0
+        && data.sizeBytes <= 900000
+        && data.createdAt == request.time;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['senderName', 'senderEmail', 'subject', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['senderName', 'senderEmail', 'subject', 'message', 'status', 'createdAt', 'updatedAt'])
+        && isStringBounded(data.senderName, 2, 100)
+        && isValidEmail(data.senderEmail)
+        && isStringBounded(data.subject, 2, 160)
+        && isStringBounded(data.message, 10, 2500)
+        && data.status in ['new', 'read', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Admin registry (read-only self check; never client-writable)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Connection test sentinel (read-only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Portfolio single-document sections (profile, story, education, skills, connect)
+    match /portfolio_content/{sectionId} {
+      allow get: if isValidId(sectionId) && sectionId in ['profile', 'story', 'education', 'skills', 'connect'];
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(sectionId)
+        && isValidPortfolioSection(sectionId, incoming())
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(sectionId)
+        && isValidPortfolioSection(sectionId, incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'fullName', 'tagline', 'greeting', 'heroHeadline',
+          'heroIntro', 'rotatingRoles', 'profileImageUrl', 'profileImageFileId',
+          'cvUrl', 'cvFileId', 'cvFileName',
+          'whoIAm', 'educationalBackground', 'passions', 'mindset',
+          'ambitions', 'vision', 'timeline',
+          'institution', 'location', 'field', 'degree', 'academicYear',
+          'grades', 'coursework', 'highlights',
+          'personalStrengths', 'technicalSkills', 'professionalSkills',
+          'email', 'phone', 'whatsappUrl', 'linkedinUrl', 'instagramUrl',
+          'twitterUrl', 'threadsUrl', 'personalProfileUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Projects & Experiences
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (resource == null || existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'role', 'timeframe', 'summary', 'outcomes',
+          'imageUrl', 'imageFileId', 'externalUrl', 'isFeatured', 'isPublished',
+          'sortOrder', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(projectId) && isAdmin();
+    }
+
+    // Achievements & Certifications
+    match /certificates/{certId} {
+      allow get: if isValidId(certId) && (resource == null || existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(certId)
+        && isValidCertificate(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(certId)
+        && isValidCertificate(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'issuer', 'category', 'dateLabel', 'description',
+          'credentialUrl', 'fileId', 'fileType', 'fileName', 'isPublished',
+          'sortOrder', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(certId) && isAdmin();
+    }
+
+    // Uploaded Media / PDF Files (fetched on demand by exact ID)
+    match /uploaded_files/{fileId} {
+      allow get: if isValidId(fileId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(fileId)
+        && isValidUploadedFile(incoming())
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(fileId) && isAdmin();
+    }
+
+    // Contact Messages (PII-isolated: public create, strictly admin read/manage)
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().senderName == existing().senderName
+        && incoming().senderEmail == existing().senderEmail
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(messageId) && isAdmin();
+    }
+  }
+}

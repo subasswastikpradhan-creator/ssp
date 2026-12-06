@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "ProfileContent": {
+      "title": "ProfileContent",
+      "description": "Hero identity, greeting, tagline, rotating roles, profile photo reference, and CV reference.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "greeting": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "heroIntro": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "rotatingRoles": { "type": "array", "description": "Up to 8 role strings for animated hero headline." },
+        "profileImageUrl": { "type": "string", "maxLength": 2000 },
+        "profileImageFileId": { "type": "string", "maxLength": 128 },
+        "cvUrl": { "type": "string", "maxLength": 2000 },
+        "cvFileId": { "type": "string", "maxLength": 128 },
+        "cvFileName": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "fullName", "tagline", "greeting", "heroHeadline", "heroIntro", "rotatingRoles", "updatedAt"]
+    },
+    "StoryContent": {
+      "title": "StoryContent",
+      "description": "Personal narrative sections and journey timeline milestones.",
+      "type": "object",
+      "properties": {
+        "whoIAm": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "educationalBackground": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "passions": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "mindset": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "ambitions": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "vision": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "timeline": { "type": "array", "description": "Up to 12 journey timeline milestone objects." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["whoIAm", "educationalBackground", "passions", "mindset", "ambitions", "vision", "timeline", "updatedAt"]
+    },
+    "EducationContent": {
+      "title": "EducationContent",
+      "description": "Editable university, aeronautical field, academic year, coursework, and notes.",
+      "type": "object",
+      "properties": {
+        "institution": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "field": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "degree": { "type": "string", "maxLength": 140 },
+        "academicYear": { "type": "string", "maxLength": 80 },
+        "grades": { "type": "string", "maxLength": 80 },
+        "coursework": { "type": "string", "maxLength": 800 },
+        "highlights": { "type": "string", "maxLength": 800 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["institution", "location", "field", "updatedAt"]
+    },
+    "SkillsContent": {
+      "title": "SkillsContent",
+      "description": "Categorized personal strengths, technical skills, and professional skills without fake percentages.",
+      "type": "object",
+      "properties": {
+        "personalStrengths": { "type": "array", "description": "Up to 20 personal strength entries." },
+        "technicalSkills": { "type": "array", "description": "Up to 20 technical skill entries." },
+        "professionalSkills": { "type": "array", "description": "Up to 20 professional skill entries." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["personalStrengths", "technicalSkills", "professionalSkills", "updatedAt"]
+    },
+    "ConnectContent": {
+      "title": "ConnectContent",
+      "description": "Public contact details and social links published on the portfolio.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 140 },
+        "whatsappUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "twitterUrl": { "type": "string", "maxLength": 300 },
+        "threadsUrl": { "type": "string", "maxLength": 300 },
+        "personalProfileUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "phone", "updatedAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "Aeromodelling, aerospace, experiment, innovation, startup, or team project showcase record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": ["aeromodelling", "aerospace", "experiment", "innovation", "startup", "team"]
+        },
+        "role": { "type": "string", "maxLength": 140 },
+        "timeframe": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "outcomes": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 2000 },
+        "imageFileId": { "type": "string", "maxLength": 128 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "isFeatured": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "isFeatured", "isPublished", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "CertificateItem": {
+      "title": "CertificateItem",
+      "description": "Achievement, certificate, competition, workshop, technical event, or leadership entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "issuer": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["certificate", "academic", "competition", "workshop", "technical", "leadership"]
+        },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "credentialUrl": { "type": "string", "maxLength": 500 },
+        "fileId": { "type": "string", "maxLength": 128 },
+        "fileType": { "type": "string", "enum": ["none", "image", "pdf"] },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "isPublished": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "issuer", "category", "fileType", "isPublished", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "UploadedFile": {
+      "title": "UploadedFile",
+      "description": "Admin-uploaded image or PDF asset (compressed data URL <= 900KB) fetched on demand by ID.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+        "purpose": { "type": "string", "enum": ["profile", "project", "certificate", "cv"] },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 900000 },
+        "sizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileName", "mimeType", "purpose", "dataUrl", "sizeBytes", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private visitor message submitted via the Digital Connect contact form; readable only by Admin.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "senderEmail": { "type": "string", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "read", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderName", "senderEmail", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/portfolio_content/{sectionId}": {
+      "schema": { "$ref": "#/entities/ProfileContent" },
+      "description": "Single-document sections (profile, story, education, skills, connect) publicly readable via get, admin-only write."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "Portfolio projects & experiences. Published items publicly readable; admin-only writes."
+    },
+    "/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/CertificateItem" },
+      "description": "Achievements & certifications gallery. Published items publicly readable; admin-only writes."
+    },
+    "/uploaded_files/{fileId}": {
+      "schema": { "$ref": "#/entities/UploadedFile" },
+      "description": "Admin-uploaded profile photos, project images, certificates, and CV PDFs fetched by exact ID."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Private visitor contact form submissions. Public create with strict schema; admin-only read/update/delete."
+    }
+  }
+}
